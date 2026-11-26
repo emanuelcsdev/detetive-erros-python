@@ -1,0 +1,16 @@
+# Arquivos compilados do Prolog
+*.qlf
+*.qo
+
+# Histórico do SWI-Prolog
+.swi-history
+
+# Arquivos de editor
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
