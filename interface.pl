@@ -86,3 +86,67 @@ imprimir_estado([]).
 imprimir_estado([Fato|Resto]) :-
     format('  ~w~n', [Fato]),
     imprimir_estado(Resto).
+
+% ---------- Fluxo: NameError ----------
+executar_name_error :-
+    nl,
+    writeln('--- NameError ---'),
+    Tokens = [nameerror, ':', name, total, is, not, defined],
+    (   phrase(erro(E, N), Tokens)
+    ->  format('~nMensagem interpretada:~n'),
+        format('  Tipo de erro: ~w~n', [E]),
+        format('  Nome:         ~w~n', [N]),
+        perguntar_estado_name_error(N, Estado),
+        format('~nEstado montado:~n'),
+        imprimir_estado(Estado),
+        nl
+    ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
+    ).
+
+perguntar_estado_name_error(nome(N), Estado) :-
+    nl,
+    writeln('Agora preciso saber o estado do programa.'),
+    format('O erro envolve o nome "~w".~n', [N]),
+    write('Esse nome foi definido antes da linha do erro? (sim/nao): '),
+    read(Definida),
+    write('Em que linha ocorreu o erro? '),
+    read(Linha),
+    Estado = [definida_antes(N, Definida), linha(Linha)].
+
+% ---------- Fluxo: KeyError ----------
+executar_key_error :-
+    nl,
+    writeln('--- KeyError ---'),
+    Tokens = [keyerror, ':', nome],
+    (   phrase(erro(E, K), Tokens)
+    ->  format('~nMensagem interpretada:~n'),
+        format('  Tipo de erro: ~w~n', [E]),
+        format('  Chave:        ~w~n', [K]),
+        perguntar_estado_key_error(K, Estado),
+        format('~nEstado montado:~n'),
+        imprimir_estado(Estado),
+        nl
+    ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
+    ).
+
+perguntar_estado_key_error(chave(K), Estado) :-
+    nl,
+    writeln('Agora preciso saber o estado do programa.'),
+    format('O erro envolve a chave "~w".~n', [K]),
+    write('A chave existe no dicionario? (sim/nao): '),
+    read(Existe),
+    (   Existe == sim
+    ->  write('Qual o tipo REAL da chave? (int/str/float): '),
+        read(TipoReal),
+        write('Qual o tipo ESPERADO da chave? (int/str/float): '),
+        read(TipoEsperado),
+        write('Em que linha ocorreu o erro? '),
+        read(Linha),
+        Estado = [dict_tem_chave(K, sim),
+                  tipo_chave(K, TipoReal),
+                  tipo_chave_esperado(K, TipoEsperado),
+                  linha(Linha)]
+    ;   write('Em que linha ocorreu o erro? '),
+        read(Linha),
+        Estado = [dict_tem_chave(K, nao), linha(Linha)]
+    ).
