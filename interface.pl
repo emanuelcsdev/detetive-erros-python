@@ -48,10 +48,15 @@ executar_type_error :-
         format('  Operacao:     ~w~n', [O]),
         format('  Tipos:        ~w~n', [T]),
         % Perguntar o estado
-        perguntar_estado_type_error(O, T, Estado),
-        format('~nEstado montado:~n'),
-        imprimir_estado(Estado),
-        nl
+                perguntar_estado_type_error(O, T, Estado),
+        (   inconsistencia(erro(type_error, O, T), Estado, Motivo)
+        ->  mostrar_aviso_inconsistencia(Motivo)
+        ;   format('~nEstado montado:~n'),
+            imprimir_estado(Estado),
+            nl,
+            writeln('Estado consistente. Prosseguindo com o diagnostico...'),
+            nl
+        )
     ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
     ).
 
@@ -96,10 +101,15 @@ executar_name_error :-
     ->  format('~nMensagem interpretada:~n'),
         format('  Tipo de erro: ~w~n', [E]),
         format('  Nome:         ~w~n', [N]),
-        perguntar_estado_name_error(N, Estado),
-        format('~nEstado montado:~n'),
-        imprimir_estado(Estado),
-        nl
+                perguntar_estado_name_error(N, Estado),
+        (   inconsistencia(erro(name_error, N), Estado, Motivo)
+        ->  mostrar_aviso_inconsistencia(Motivo)
+        ;   format('~nEstado montado:~n'),
+            imprimir_estado(Estado),
+            nl,
+            writeln('Estado consistente. Prosseguindo com o diagnostico...'),
+            nl
+        )
     ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
     ).
 
@@ -122,10 +132,15 @@ executar_key_error :-
     ->  format('~nMensagem interpretada:~n'),
         format('  Tipo de erro: ~w~n', [E]),
         format('  Chave:        ~w~n', [K]),
-        perguntar_estado_key_error(K, Estado),
-        format('~nEstado montado:~n'),
-        imprimir_estado(Estado),
-        nl
+                perguntar_estado_key_error(K, Estado),
+        (   inconsistencia(erro(key_error, K), Estado, Motivo)
+        ->  mostrar_aviso_inconsistencia(Motivo)
+        ;   format('~nEstado montado:~n'),
+            imprimir_estado(Estado),
+            nl,
+            writeln('Estado consistente. Prosseguindo com o diagnostico...'),
+            nl
+        )
     ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
     ).
 
@@ -150,3 +165,53 @@ perguntar_estado_key_error(chave(K), Estado) :-
         read(Linha),
         Estado = [dict_tem_chave(K, nao), linha(Linha)]
     ).
+
+% ---------- Validacao de consistencia ----------
+% Detecta inconsistencia entre o erro (vindo da DCG) e o estado (informado pelo usuario).
+% Se encontrar, unifica Motivo com o texto explicativo.
+% Se NAO encontrar, falha (retorna false).
+
+% TypeError: os tipos da mensagem devem aparecer no estado
+inconsistencia(erro(type_error, _, tipos(T1, T2)), Estado, Motivo) :-
+    findall(T, member(var(_, T), Estado), TiposEstado),
+    (   \+ member(T1, TiposEstado)
+    ->  format(atom(Motivo),
+            'A mensagem de erro diz que um dos lados da operacao e do tipo ~w, mas nenhuma variavel do estado tem esse tipo.',
+            [T1])
+    ;   \+ member(T2, TiposEstado)
+    ->  format(atom(Motivo),
+            'A mensagem de erro diz que um dos lados da operacao e do tipo ~w, mas nenhuma variavel do estado tem esse tipo.',
+            [T2])
+    ;   fail
+    ).
+
+% NameError: se a mensagem diz "nao definido", o usuario nao pode ter dito "definido antes"
+inconsistencia(erro(name_error, nome(N)), Estado, Motivo) :-
+    member(definida_antes(N, sim), Estado),
+    format(atom(Motivo),
+        'A mensagem diz que "~w" nao esta definido, mas voce informou que foi definido antes da linha do erro.',
+        [N]).
+
+% KeyError: se a mensagem diz "nao encontrada", mas a chave existe COM o tipo correto, e contraditorio
+inconsistencia(erro(key_error, chave(K)), Estado, Motivo) :-
+    member(dict_tem_chave(K, sim), Estado),
+    member(tipo_chave(K, TR), Estado),
+    member(tipo_chave_esperado(K, TE), Estado),
+    TR == TE,
+    format(atom(Motivo),
+        'A mensagem diz que "~w" nao foi encontrada, mas voce informou que existe com o tipo correto (~w).',
+        [K, TR]).
+
+mostrar_aviso_inconsistencia(Motivo) :-
+    nl,
+    writeln('!!!! ATENCAO: INFORMACAO INCONSISTENTE !!!!'),
+    nl,
+    writeln(Motivo),
+    nl,
+    writeln('Isso pode indicar:'),
+    writeln('  - Voce confundiu o tipo de alguma variavel'),
+    writeln('  - A variavel nao e a que aparece na linha do erro'),
+    writeln('  - O codigo tem outra variavel envolvida que voce nao mencionou'),
+    nl,
+    writeln('Sugestao: confira o codigo e tente novamente.'),
+    nl.
