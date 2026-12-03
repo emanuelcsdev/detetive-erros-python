@@ -10,7 +10,7 @@ tipo(str) --> [str].
 tipo(float) --> [float].
 
 % DCG principal: usa as auxiliares
-erro(type_error, op(Op), tipos(T1, T2)) -->
+erro(type_error, Op, tipos(T1, T2)) -->
     [typeerror, ':', unsupported, operand, type, s, for],
     operador(Op),
     [':'],
