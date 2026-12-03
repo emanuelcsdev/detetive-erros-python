@@ -127,7 +127,7 @@ teste_mock :-
 %   ?- rodar_explicacao(erro(type_error, op(+), tipos(int, str)),
 %                       [var(x,int), var(y,str), linha(3)], Texto).
 %
-% rodar_explicacao(Erro, Estado, Texto) :-
-%     diagnostico(Erro, Estado, Causa, ArvoreCausa),
-%     prova(suposicoes_pendentes(Causa, Erro, Estado, Pendentes), ArvoreSuposicoes),
-%     explicar_diagnostico(ArvoreCausa, Causa, ArvoreSuposicoes, Pendentes, Texto).
+ rodar_explicacao(Erro, Estado, Texto) :-
+     diagnostico(Erro, Estado, Causa, ArvoreCausa),
+     prova(suposicoes_pendentes(Causa, Erro, Estado, Pendentes), ArvoreSuposicoes),
+     explicar_diagnostico(ArvoreCausa, Causa, ArvoreSuposicoes, Pendentes, Texto).
