@@ -3,9 +3,9 @@
 **Diagnóstico explicável de erros em Python via meta-interpretador abdutivo em Prolog.**
 
 Sistema que recebe uma mensagem de erro do Python e um estado simplificado do programa, e devolve:
-- o diagnóstico (que erro é),
-- a causa mais provável (com justificativa),
-- uma explicação em português passo a passo,
+- o diagnóstico (que erro é);
+- a causa mais provável (com justificativa);
+- uma explicação em português passo a passo;
 - uma correção sugerida.
 
 O diferencial é que a explicação **não é uma mensagem pronta**: é **derivada de uma árvore de prova** construída por um meta-interpretador em Prolog.
@@ -26,7 +26,7 @@ Um sistema que, dada a mensagem e o estado, é capaz de:
 4. **Explicar** o raciocínio em português (árvore de prova)
 5. **Sugerir** a correção
 
-## 🧠 Por que Prolog
+## 🧠 Por que Prolog?
 
 O coração é um **meta-interpretador** (programa Prolog que interpreta programas Prolog). Não faz sentido em outra linguagem sem reimplementar a própria linguagem. Todas as camadas são Prolog:
 
@@ -112,7 +112,7 @@ rodar_testes.
 | Nome | Responsabilidade |
 |------|------------------|
 | Emanuel Victor | DCG, interface, explicação, testes |
-| Pedro | Base, regras, meta-interpretador, abdução |
+| Pedro Carlos | Base, regras, meta-interpretador, abdução |
 
 ## 📚 Referências
 
@@ -122,4 +122,4 @@ rodar_testes.
 
 ---
 
-*Projeto acadêmico — [nome da disciplina], [nome da professora], [instituição], [data].*
+*Projeto acadêmico — Lógica Aplicada à Computação, Tatiana Araújo, UFPB, 03/12/2026.*
