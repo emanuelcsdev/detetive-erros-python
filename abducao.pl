@@ -111,9 +111,9 @@ arvores_da_hipotese(Erro, Estado, hipotese(Causa, _, _, _), ArvCausa, ArvSup) :-
     once(prova(suposicoes_pendentes(Causa, Erro, Estado, _), ArvSup)).
 
 % explicar_hipotese(+Erro, +Estado, +Hipotese, -Texto)
-explicar_hipotese(Erro, Estado, Hipotese, Texto) :-
-    arvores_da_hipotese(Erro, Estado, Hipotese, ArvC, ArvS),
-    explicar_diagnostico(ArvC, ArvS, Texto).
+explicar_hipotese(Erro, Estado, hipotese(Causa, Pendentes, _, _), Texto) :-
+    arvores_da_hipotese(Erro, Estado, hipotese(Causa, Pendentes, _, _), ArvC, ArvS),
+    explicar_diagnostico(ArvC, Causa, ArvS, Pendentes, Texto).
 
 % ---------- 5. Apresentacao em portugues ----------
 
