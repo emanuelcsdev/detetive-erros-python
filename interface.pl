@@ -1,7 +1,8 @@
 :- consult('dcg.pl').
+:- catch(consult('abducao.pl'), _, true).   % ⬅️ NOVO: tenta carregar abducao (ignora se nao existir)
 
-% interface.pl - Interface com o usuário
-% Versão 1: menu com mensagens pré-definidas + perguntas de estado
+% interface.pl - Interface com o usuario
+% Versao 2: menu com 4 opcoes + diagnosticar/3 (abducao) quando disponivel
 
 % ---------- Ponto de entrada ----------
 iniciar :-
@@ -13,6 +14,7 @@ iniciar :-
     writeln('  1 - TypeError  (ex.: somar numero com texto)'),
     writeln('  2 - NameError  (ex.: usar variavel nao definida)'),
     writeln('  3 - KeyError   (ex.: acessar chave inexistente)'),
+    writeln('  4 - TypeError  (int + float - demonstra ambiguidade)'),   % ⬅️ NOVO
     writeln('  0 - Sair'),
     write('Opcao: '),
     read(Opcao),
@@ -30,6 +32,9 @@ executar(2) :-
 executar(3) :-
     executar_key_error.
 
+executar(4) :-                     % ⬅️ NOVO
+    executar_type_error_ambiguo.
+
 executar(_) :-
     writeln('Opcao invalida. Tente de novo.'),
     nl,
@@ -39,43 +44,35 @@ executar(_) :-
 executar_type_error :-
     nl,
     writeln('--- TypeError ---'),
-    % Mensagem pre-definida (demonstracao)
     Tokens = [typeerror, ':', unsupported, operand, type, s, for, '+', ':', int, and, str],
-    % Usa a DCG para interpretar
     (   phrase(erro(E, O, T), Tokens)
     ->  format('~nMensagem interpretada:~n'),
         format('  Tipo de erro: ~w~n', [E]),
         format('  Operacao:     ~w~n', [O]),
         format('  Tipos:        ~w~n', [T]),
-        % Perguntar o estado
-                perguntar_estado_type_error(O, T, Estado),
+        perguntar_estado_type_error(O, T, Estado),
         (   inconsistencia(erro(type_error, O, T), Estado, Motivo)
         ->  mostrar_aviso_inconsistencia(Motivo)
         ;   format('~nEstado montado:~n'),
             imprimir_estado(Estado),
             nl,
-            writeln('Estado consistente. Prosseguindo com o diagnostico...'),
+            diagnosticar_e_mostrar(erro(type_error, O, T), Estado),   % ⬅️ MUDOU
             nl
         )
     ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
     ).
 
-% Perguntas especificas para TypeError
 perguntar_estado_type_error(_O, tipos(T1, T2), Estado) :-
     nl,
     writeln('Agora preciso saber o estado do programa.'),
     format('O erro envolve os tipos ~w e ~w.~n', [T1, T2]),
-    % Perguntar sobre variaveis
     write('Quantas variaveis aparecem na linha do erro? '),
     read(NumVars),
     perguntar_variaveis(NumVars, Vars),
-    % Perguntar a linha
     write('Em que linha ocorreu o erro? '),
     read(Linha),
-    % Montar o estado
     append(Vars, [linha(Linha)], Estado).
 
-% Perguntar sobre cada variavel
 perguntar_variaveis(0, []) :- !.
 perguntar_variaveis(N, [var(Nome, Tipo)|Resto]) :-
     N > 0,
@@ -86,7 +83,6 @@ perguntar_variaveis(N, [var(Nome, Tipo)|Resto]) :-
     N1 is N - 1,
     perguntar_variaveis(N1, Resto).
 
-% Imprimir o estado de forma legivel
 imprimir_estado([]).
 imprimir_estado([Fato|Resto]) :-
     format('  ~w~n', [Fato]),
@@ -101,13 +97,13 @@ executar_name_error :-
     ->  format('~nMensagem interpretada:~n'),
         format('  Tipo de erro: ~w~n', [E]),
         format('  Nome:         ~w~n', [N]),
-                perguntar_estado_name_error(N, Estado),
+        perguntar_estado_name_error(N, Estado),
         (   inconsistencia(erro(name_error, N), Estado, Motivo)
         ->  mostrar_aviso_inconsistencia(Motivo)
         ;   format('~nEstado montado:~n'),
             imprimir_estado(Estado),
             nl,
-            writeln('Estado consistente. Prosseguindo com o diagnostico...'),
+            diagnosticar_e_mostrar(erro(name_error, N), Estado),   % ⬅️ MUDOU
             nl
         )
     ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
@@ -132,13 +128,13 @@ executar_key_error :-
     ->  format('~nMensagem interpretada:~n'),
         format('  Tipo de erro: ~w~n', [E]),
         format('  Chave:        ~w~n', [K]),
-                perguntar_estado_key_error(K, Estado),
+        perguntar_estado_key_error(K, Estado),
         (   inconsistencia(erro(key_error, K), Estado, Motivo)
         ->  mostrar_aviso_inconsistencia(Motivo)
         ;   format('~nEstado montado:~n'),
             imprimir_estado(Estado),
             nl,
-            writeln('Estado consistente. Prosseguindo com o diagnostico...'),
+            diagnosticar_e_mostrar(erro(key_error, K), Estado),   % ⬅️ MUDOU
             nl
         )
     ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
@@ -166,12 +162,41 @@ perguntar_estado_key_error(chave(K), Estado) :-
         Estado = [dict_tem_chave(K, nao), linha(Linha)]
     ).
 
-% ---------- Validacao de consistencia ----------
-% Detecta inconsistencia entre o erro (vindo da DCG) e o estado (informado pelo usuario).
-% Se encontrar, unifica Motivo com o texto explicativo.
-% Se NAO encontrar, falha (retorna false).
+% ---------- Fluxo: TypeError (int + float) - demonstra ambiguidade ----------   % ⬅️ NOVO
+executar_type_error_ambiguo :-
+    nl,
+    writeln('--- TypeError (int + float) ---'),
+    Tokens = [typeerror, ':', unsupported, operand, type, s, for, '+', ':', int, and, float],
+    (   phrase(erro(E, O, T), Tokens)
+    ->  format('~nMensagem interpretada:~n'),
+        format('  Tipo de erro: ~w~n', [E]),
+        format('  Operacao:     ~w~n', [O]),
+        format('  Tipos:        ~w~n', [T]),
+        perguntar_estado_type_error(O, T, Estado),
+        (   inconsistencia(erro(type_error, O, T), Estado, Motivo)
+        ->  mostrar_aviso_inconsistencia(Motivo)
+        ;   format('~nEstado montado:~n'),
+            imprimir_estado(Estado),
+            nl,
+            diagnosticar_e_mostrar(erro(type_error, O, T), Estado),
+            nl
+        )
+    ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
+    ).
 
-% TypeError: os tipos da mensagem devem aparecer no estado
+% ---------- Helper: diagnosticar (usa abducao se disponivel) ----------   % ⬅️ NOVO
+diagnosticar_e_mostrar(Erro, Estado) :-
+    (   current_predicate(diagnosticar/3),
+        current_predicate(mostrar_resultado/1)
+    ->  writeln('=== DIAGNOSTICO (abdducao) ==='),
+        diagnosticar(Erro, Estado, R),
+        mostrar_resultado(R)
+    ;   writeln('(abdducao ainda nao disponivel; mostrando apenas o estado)')
+    ).
+
+% ---------- Validacao de consistencia ----------
+% (o restante do arquivo permanece igual)
+
 inconsistencia(erro(type_error, _, tipos(T1, T2)), Estado, Motivo) :-
     findall(T, member(var(_, T), Estado), TiposEstado),
     (   \+ member(T1, TiposEstado)
@@ -185,14 +210,12 @@ inconsistencia(erro(type_error, _, tipos(T1, T2)), Estado, Motivo) :-
     ;   fail
     ).
 
-% NameError: se a mensagem diz "nao definido", o usuario nao pode ter dito "definido antes"
 inconsistencia(erro(name_error, nome(N)), Estado, Motivo) :-
     member(definida_antes(N, sim), Estado),
     format(atom(Motivo),
         'A mensagem diz que "~w" nao esta definido, mas voce informou que foi definido antes da linha do erro.',
         [N]).
 
-% KeyError: se a mensagem diz "nao encontrada", mas a chave existe COM o tipo correto, e contraditorio
 inconsistencia(erro(key_error, chave(K)), Estado, Motivo) :-
     member(dict_tem_chave(K, sim), Estado),
     member(tipo_chave(K, TR), Estado),
