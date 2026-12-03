@@ -16,12 +16,13 @@
 explicar(Arvore, Texto) :-
     explicar_no(Arvore, 0, Texto).
 
-% ⬅️ MUDOU: explicar_diagnostico/3 agora recebe os formatos reais do meta.pl
-%   diagnostico(Erro, Estado, Causa, Arvore)
-%   prova(suposicoes_pendentes(Causa, Erro, Estado, Pendentes), Arvore)
-explicar_diagnostico(diagnostico(Erro, _Estado, Causa, ArvoreCausa),
-                     prova(suposicoes_pendentes(Causa, Erro, _Estado, Pendentes), ArvoreSuposicoes),
-                     Texto) :-
+% ⬅️ MUDOU: assinatura agora e explicar_diagnostico/5
+%   ArvoreCausa      : arvore de causa_possivel (do diagnostico/4 do meta.pl)
+%   Causa            : a causa provavel (ex.: str_nao_convertida)
+%   ArvoreSuposicoes : arvore de suposicoes_pendentes (do prova/2 do meta.pl)
+%   Pendentes        : lista de suposicoes nao confirmadas
+%   Texto            : texto final em portugues
+explicar_diagnostico(ArvoreCausa, Causa, ArvoreSuposicoes, Pendentes, Texto) :-
     explicar(ArvoreCausa, TextoCausa),
     explicar(ArvoreSuposicoes, TextoSuposicoes),
     (   Pendentes == []
@@ -53,9 +54,7 @@ formatar_regra(Objetivo, fato, Texto) :-
 formatar_regra(Objetivo, builtin, Texto) :-
     format(atom(Texto), '~w [verificado automaticamente]', [Objetivo]).
 
-% ⬅️ MUDOU: negacao agora distingue contradita de confirmada
-%   \+ contradita(...) → "nao foi contradita (causa possivel)"
-%   \+ confirmada(...) → "nao foi confirmada (precisa ser assumida)"
+% Negacao: distingue \+ contradita de \+ confirmada
 formatar_regra(\+ Interno, negacao, Texto) :-
     !,
     functor(Interno, NomePred, _),
@@ -68,18 +67,17 @@ formatar_regra(\+ Interno, negacao, Texto) :-
 formatar_regra(G, negacao, Texto) :-
     format(atom(Texto), 'NAO ocorre: ~w', [G]).
 
-% ⬅️ MUDOU: teste extrai confirmada(...) de \+ \+ confirmada(...)
+% Teste: extrai confirmada(...) de \+ \+ confirmada(...)
 formatar_regra(Objetivo, teste, Texto) :-
     extrair_confirmada(Objetivo, Conf),
     format(atom(Texto), '~w [confirmado porque:]', [Conf]).
 
-% ⬅️ MUDOU: usa functor(H, Nome, _) diretamente
+% Clausula: H e o mesmo termo do Objetivo
 formatar_regra(Objetivo, (H :- _), Texto) :-
     functor(H, Nome, _),
     format(atom(Texto), '~w [regra ~w]', [Objetivo, Nome]).
 
 % ---------- Helpers ----------
-% Indentacao: N niveis de 2 espacos
 indentar(0, '') :- !.
 indentar(N, Texto) :-
     N > 0,
@@ -87,46 +85,49 @@ indentar(N, Texto) :-
     maplist(=( '  ' ), L),
     atomic_list_concat(L, '', Texto).
 
-% ⬅️ MUDOU: substitui extrair_nome_predicado/2 por extrair_confirmada/2
-% Extrai confirmada(...) de \+ \+ confirmada(...)
 extrair_confirmada(\+ \+ G, G) :- !.
 extrair_confirmada(G, G).
 
-% ---------- Mock para testar antes do meta.pl ----------
-% Simula o formato real de diagnostico/4 e prova/2
+% ============================================================
+% Mock: simula o formato real do meta.pl (diagnostico/4 e prova/2)
+% ============================================================
 
-% diagnostico(Erro, Estado, Causa, Arvore)
-mock_diagnostico(diagnostico(
-        erro(type_error, op(+), tipos(int, str)),
-        [var(x,int), var(y,str), linha(3)],
-        str_nao_convertida,
-        no(
-            causa_possivel(erro(type_error, op(+), tipos(int, str)), _, str_nao_convertida),
-            (causa_possivel(_,_,_) :- true),
-            [
-                no(tipo_do_erro(_, type_error), fato, []),
-                no(causa(type_error, str_nao_convertida, [valor_veio_de_texto], 1), fato, []),
-                no(sem_contradicao([valor_veio_de_texto], _, _), (sem_contradicao(_,_,_) :- true),
-                    [no(\+ contradita(valor_veio_de_texto, _, _), negacao, [])])
-            ]))).
+% Simula diagnostico(Erro, Estado, Causa, Arvore) — Arvore DIRETA, sem embrulhar
+mock_diagnostico(no(
+        causa_possivel(erro(type_error, op(+), tipos(int, str)), _, str_nao_convertida),
+        (causa_possivel(_,_,_) :- true),
+        [
+            no(tipo_do_erro(_, type_error), fato, []),
+            no(causa(type_error, str_nao_convertida, [valor_veio_de_texto], 1), fato, []),
+            no(sem_contradicao([valor_veio_de_texto], _, _), (sem_contradicao(_,_,_) :- true),
+                [no(\+ contradita(valor_veio_de_texto, _, _), negacao, [])])
+        ])).
 
-% prova(suposicoes_pendentes(Causa, Erro, Estado, Pendentes), Arvore)
-mock_prova(prova(
-        suposicoes_pendentes(str_nao_convertida,
-                             erro(type_error, op(+), tipos(int, str)),
-                             [var(x,int), var(y,str), linha(3)],
-                             []),
-        no(
-            suposicoes_pendentes(str_nao_convertida, _, _, []),
-            (suposicoes_pendentes(_,_,_,_) :- true),
-            [
-                no(\+ \+ confirmada(valor_veio_de_texto, _, _), teste,
-                    [no(confirmada(valor_veio_de_texto, _, _), fato, [])])
-            ]))).
+% Simula prova(suposicoes_pendentes(...), Arvore) — Arvore DIRETA
+mock_suposicoes(no(
+        suposicoes_pendentes(str_nao_convertida, _, _, []),
+        (suposicoes_pendentes(_,_,_,_) :- true),
+        [
+            no(\+ \+ confirmada(valor_veio_de_texto, _, _), teste,
+                [no(confirmada(valor_veio_de_texto, _, _), fato, [])])
+        ])).
 
+% Teste de integracao com a mock
 teste_mock :-
-    mock_diagnostico(D),
-    mock_prova(P),
-    explicar_diagnostico(D, P, Texto),
+    mock_diagnostico(ArvoreCausa),
+    mock_suposicoes(ArvoreSuposicoes),
+    explicar_diagnostico(ArvoreCausa, str_nao_convertida, ArvoreSuposicoes, [], Texto),
     writeln(Texto),
     nl.
+
+% ============================================================
+% Integracao real com o meta.pl (para quando o PR for mergeado)
+% ============================================================
+% Uso:
+%   ?- rodar_explicacao(erro(type_error, op(+), tipos(int, str)),
+%                       [var(x,int), var(y,str), linha(3)], Texto).
+%
+% rodar_explicacao(Erro, Estado, Texto) :-
+%     diagnostico(Erro, Estado, Causa, ArvoreCausa),
+%     prova(suposicoes_pendentes(Causa, Erro, Estado, Pendentes), ArvoreSuposicoes),
+%     explicar_diagnostico(ArvoreCausa, Causa, ArvoreSuposicoes, Pendentes, Texto).
