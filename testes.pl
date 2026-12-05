@@ -21,6 +21,10 @@ rodar_testes :-
     rodar_caso(key_error_tipo_diferente),
     rodar_caso(integracao_explicacao),
     rodar_caso(abducao_escolhe_menor_custo),
+    rodar_caso(none_escolhe_none_nao_convertido),
+    rodar_caso(int_str_sem_funcao_sem_retorno),
+    rodar_caso(var_nonetype_solta_nao_muda_diagnostico),
+    rodar_caso(var_str_solta_nao_muda_diagnostico),
     writeln('=== FIM ===').
 
 rodar_caso(Nome) :-
@@ -146,3 +150,57 @@ caso(abducao_escolhe_menor_custo,
         )
     ;   Obtido = skip
     ).
+
+% ---------- Casos 9 a 12: causas de None e variaveis soltas no estado ----------
+% Protegem regras.pl contra dois bugs:
+%   - funcao_sem_retorno aparecia como causa de qualquer TypeError;
+%   - uma variavel str (ou nonetype) qualquer do estado confirmava
+%     str_nao_convertida (ou none_nao_convertido), mesmo sem esse tipo no erro.
+
+% resultado_unico(+Erro, +Estado, -Obtido)
+% Obtido = unico(Causa) se o diagnostico tem vencedor unico; skip sem abducao.pl.
+resultado_unico(Erro, Estado, Obtido) :-
+    (   current_predicate(diagnosticar/3)
+    ->  diagnosticar(Erro, Estado, R),
+        (   R = unico(hipotese(Causa, _, _, _), _)
+        ->  Obtido = unico(Causa)
+        ;   Obtido = outro(R)
+        )
+    ;   Obtido = skip
+    ).
+
+% Caso 9: NoneType + int escolhe none_nao_convertido
+caso(none_escolhe_none_nao_convertido,
+     unico(none_nao_convertido),
+     Obtido) :-
+    Erro = erro(type_error, op(+), tipos(nonetype, int)),
+    Estado = [var(a, nonetype), var(b, int), linha(2)],
+    resultado_unico(Erro, Estado, Obtido).
+
+% Caso 10: int + str nao tem None, entao funcao_sem_retorno nao e causa possivel
+caso(int_str_sem_funcao_sem_retorno,
+     nao_lista,
+     Obtido) :-
+    Erro = erro(type_error, op(+), tipos(int, str)),
+    Estado = [var(x, int), var(y, str), linha(3)],
+    findall(C, causa_possivel(Erro, Estado, C), Causas),
+    (   memberchk(funcao_sem_retorno, Causas)
+    ->  Obtido = lista
+    ;   Obtido = nao_lista
+    ).
+
+% Caso 11: int + str com uma variavel nonetype solta continua dando str_nao_convertida
+caso(var_nonetype_solta_nao_muda_diagnostico,
+     unico(str_nao_convertida),
+     Obtido) :-
+    Erro = erro(type_error, op(+), tipos(int, str)),
+    Estado = [var(x, int), var(y, str), var(z, nonetype), linha(3)],
+    resultado_unico(Erro, Estado, Obtido).
+
+% Caso 12: NoneType + int com uma variavel str solta continua dando none_nao_convertido
+caso(var_str_solta_nao_muda_diagnostico,
+     unico(none_nao_convertido),
+     Obtido) :-
+    Erro = erro(type_error, op(+), tipos(nonetype, int)),
+    Estado = [var(a, nonetype), var(b, int), var(c, str), linha(2)],
+    resultado_unico(Erro, Estado, Obtido).
