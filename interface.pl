@@ -1,5 +1,5 @@
 :- consult('dcg.pl').
-:- catch(consult('abducao.pl'), _, true).   % ⬅️ NOVO: tenta carregar abducao (ignora se nao existir)
+:- catch(consult('abducao.pl'), _, true).   % tenta carregar abducao (ignora se nao existir)
 
 % interface.pl - Interface com o usuario
 % Versao 2: menu com 4 opcoes + diagnosticar/3 (abducao) quando disponivel
@@ -14,10 +14,10 @@ iniciar :-
     writeln('  1 - TypeError  (ex.: somar numero com texto)'),
     writeln('  2 - NameError  (ex.: usar variavel nao definida)'),
     writeln('  3 - KeyError   (ex.: acessar chave inexistente)'),
-    writeln('  4 - TypeError  (int + float - demonstra ambiguidade)'),   % ⬅️ NOVO
+    writeln('  4 - TypeError  (NoneType + int)'),
     writeln('  0 - Sair'),
     write('Opcao: '),
-    read(Opcao),
+    ler_termo(Opcao),
     executar(Opcao).
 
 executar(0) :-
@@ -32,8 +32,11 @@ executar(2) :-
 executar(3) :-
     executar_key_error.
 
-executar(4) :-                     % ⬅️ NOVO
-    executar_type_error_ambiguo.
+executar(4) :-
+    executar_type_error_none.
+
+executar(end_of_file) :-
+    writeln('Entrada encerrada. Ate logo!').
 
 executar(_) :-
     writeln('Opcao invalida. Tente de novo.'),
@@ -56,7 +59,7 @@ executar_type_error :-
         ;   format('~nEstado montado:~n'),
             imprimir_estado(Estado),
             nl,
-            diagnosticar_e_mostrar(erro(type_error, O, T), Estado),   % ⬅️ MUDOU
+            diagnosticar_e_mostrar(erro(type_error, O, T), Estado),
             nl
         )
     ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
@@ -66,20 +69,16 @@ perguntar_estado_type_error(_O, tipos(T1, T2), Estado) :-
     nl,
     writeln('Agora preciso saber o estado do programa.'),
     format('O erro envolve os tipos ~w e ~w.~n', [T1, T2]),
-    write('Quantas variaveis aparecem na linha do erro? '),
-    read(NumVars),
+    perguntar_inteiro('Quantas variaveis aparecem na linha do erro? ', 0, NumVars),
     perguntar_variaveis(NumVars, Vars),
-    write('Em que linha ocorreu o erro? '),
-    read(Linha),
+    perguntar_inteiro('Em que linha ocorreu o erro? ', 1, Linha),
     append(Vars, [linha(Linha)], Estado).
 
 perguntar_variaveis(0, []) :- !.
 perguntar_variaveis(N, [var(Nome, Tipo)|Resto]) :-
     N > 0,
-    write('Nome da variavel: '),
-    read(Nome),
-    write('Tipo da variavel (int/str/float): '),
-    read(Tipo),
+    perguntar_nome('Nome da variavel: ', Nome),
+    perguntar_opcao('Tipo da variavel (int/str/float/nonetype): ', [int, str, float, nonetype], Tipo),
     N1 is N - 1,
     perguntar_variaveis(N1, Resto).
 
@@ -103,7 +102,7 @@ executar_name_error :-
         ;   format('~nEstado montado:~n'),
             imprimir_estado(Estado),
             nl,
-            diagnosticar_e_mostrar(erro(name_error, N), Estado),   % ⬅️ MUDOU
+            diagnosticar_e_mostrar(erro(name_error, N), Estado),
             nl
         )
     ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
@@ -113,10 +112,8 @@ perguntar_estado_name_error(nome(N), Estado) :-
     nl,
     writeln('Agora preciso saber o estado do programa.'),
     format('O erro envolve o nome "~w".~n', [N]),
-    write('Esse nome foi definido antes da linha do erro? (sim/nao): '),
-    read(Definida),
-    write('Em que linha ocorreu o erro? '),
-    read(Linha),
+    perguntar_opcao('Esse nome foi definido antes da linha do erro? (sim/nao): ', [sim, nao], Definida),
+    perguntar_inteiro('Em que linha ocorreu o erro? ', 1, Linha),
     Estado = [definida_antes(N, Definida), linha(Linha)].
 
 % ---------- Fluxo: KeyError ----------
@@ -134,7 +131,7 @@ executar_key_error :-
         ;   format('~nEstado montado:~n'),
             imprimir_estado(Estado),
             nl,
-            diagnosticar_e_mostrar(erro(key_error, K), Estado),   % ⬅️ MUDOU
+            diagnosticar_e_mostrar(erro(key_error, K), Estado),
             nl
         )
     ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
@@ -144,29 +141,24 @@ perguntar_estado_key_error(chave(K), Estado) :-
     nl,
     writeln('Agora preciso saber o estado do programa.'),
     format('O erro envolve a chave "~w".~n', [K]),
-    write('A chave existe no dicionario? (sim/nao): '),
-    read(Existe),
+    perguntar_opcao('A chave existe no dicionario? (sim/nao): ', [sim, nao], Existe),
     (   Existe == sim
-    ->  write('Qual o tipo REAL da chave? (int/str/float): '),
-        read(TipoReal),
-        write('Qual o tipo ESPERADO da chave? (int/str/float): '),
-        read(TipoEsperado),
-        write('Em que linha ocorreu o erro? '),
-        read(Linha),
+    ->  perguntar_opcao('Qual o tipo REAL da chave? (int/str/float): ', [int, str, float], TipoReal),
+        perguntar_opcao('Qual o tipo ESPERADO da chave? (int/str/float): ', [int, str, float], TipoEsperado),
+        perguntar_inteiro('Em que linha ocorreu o erro? ', 1, Linha),
         Estado = [dict_tem_chave(K, sim),
                   tipo_chave(K, TipoReal),
                   tipo_chave_esperado(K, TipoEsperado),
                   linha(Linha)]
-    ;   write('Em que linha ocorreu o erro? '),
-        read(Linha),
+    ;   perguntar_inteiro('Em que linha ocorreu o erro? ', 1, Linha),
         Estado = [dict_tem_chave(K, nao), linha(Linha)]
     ).
 
-% ---------- Fluxo: TypeError (int + float) - demonstra ambiguidade ----------   % ⬅️ NOVO
-executar_type_error_ambiguo :-
+% ---------- Fluxo: TypeError (NoneType + int) ----------
+executar_type_error_none :-
     nl,
-    writeln('--- TypeError (int + float) ---'),
-    Tokens = [typeerror, ':', unsupported, operand, type, s, for, '+', ':', int, and, float],
+    writeln('--- TypeError (NoneType + int) ---'),
+    Tokens = [typeerror, ':', unsupported, operand, type, s, for, '+', ':', nonetype, and, int],
     (   phrase(erro(E, O, T), Tokens)
     ->  format('~nMensagem interpretada:~n'),
         format('  Tipo de erro: ~w~n', [E]),
@@ -184,19 +176,17 @@ executar_type_error_ambiguo :-
     ;   writeln('Erro: mensagem nao reconhecida pela DCG.')
     ).
 
-% ---------- Helper: diagnosticar (usa abducao se disponivel) ----------   % ⬅️ NOVO
+% ---------- Helper: diagnosticar (usa abducao se disponivel) ----------
 diagnosticar_e_mostrar(Erro, Estado) :-
     (   current_predicate(diagnosticar/3),
         current_predicate(mostrar_resultado/1)
-    ->  writeln('=== DIAGNOSTICO (abdducao) ==='),
+    ->  writeln('=== DIAGNOSTICO (abducao) ==='),
         diagnosticar(Erro, Estado, R),
         mostrar_resultado(R)
-    ;   writeln('(abdducao ainda nao disponivel; mostrando apenas o estado)')
+    ;   writeln('(abducao ainda nao disponivel; mostrando apenas o estado)')
     ).
 
 % ---------- Validacao de consistencia ----------
-% (o restante do arquivo permanece igual)
-
 inconsistencia(erro(type_error, _, tipos(T1, T2)), Estado, Motivo) :-
     findall(T, member(var(_, T), Estado), TiposEstado),
     (   \+ member(T1, TiposEstado)
@@ -238,3 +228,54 @@ mostrar_aviso_inconsistencia(Motivo) :-
     nl,
     writeln('Sugestao: confira o codigo e tente novamente.'),
     nl.
+
+% ---------- Leitura segura ----------
+% Evita tres problemas do read/1 puro:
+%   - 'Sim.' (maiuscula) vira variavel livre e casa com qualquer coisa;
+%   - resposta fora da lista era tratada como 'nao' sem avisar;
+%   - no fim da entrada, read/1 devolve end_of_file sem parar e o menu
+%     entrava em laco infinito.
+
+% ler_termo(-T): como read/1, mas erro de sintaxe vira '$sintaxe_invalida'
+ler_termo(T) :-
+    catch(read(T), error(syntax_error(_), _), T = '$sintaxe_invalida').
+
+fim_da_entrada :-
+    writeln('Entrada encerrada.'),
+    halt.
+
+% perguntar_opcao(+Prompt, +Validas, -Resposta): repete ate vir uma opcao da lista
+perguntar_opcao(Prompt, Validas, Resposta) :-
+    write(Prompt),
+    ler_termo(R),
+    (   R == end_of_file
+    ->  fim_da_entrada
+    ;   nonvar(R), memberchk(R, Validas)
+    ->  Resposta = R
+    ;   format('Resposta invalida. Use uma destas (minuscula, com ponto final): ~w~n', [Validas]),
+        perguntar_opcao(Prompt, Validas, Resposta)
+    ).
+
+% perguntar_inteiro(+Prompt, +Minimo, -Resposta): repete ate vir um inteiro >= Minimo
+perguntar_inteiro(Prompt, Minimo, Resposta) :-
+    write(Prompt),
+    ler_termo(R),
+    (   R == end_of_file
+    ->  fim_da_entrada
+    ;   integer(R), R >= Minimo
+    ->  Resposta = R
+    ;   format('Resposta invalida. Digite um numero inteiro >= ~w, com ponto final.~n', [Minimo]),
+        perguntar_inteiro(Prompt, Minimo, Resposta)
+    ).
+
+% perguntar_nome(+Prompt, -Nome): repete ate vir um nome (atomo) em minusculas
+perguntar_nome(Prompt, Nome) :-
+    write(Prompt),
+    ler_termo(R),
+    (   R == end_of_file
+    ->  fim_da_entrada
+    ;   atom(R), R \== '$sintaxe_invalida'
+    ->  Nome = R
+    ;   writeln('Resposta invalida. Digite um nome em minusculas, com ponto final.'),
+        perguntar_nome(Prompt, Nome)
+    ).

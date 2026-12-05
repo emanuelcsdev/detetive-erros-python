@@ -67,8 +67,6 @@ pendentes([S|Resto], Erro, Estado, [S|Pendentes]) :-
 % valor_veio_de_texto: algum operando e str
 confirmada(valor_veio_de_texto, erro(type_error, _, tipos(str, _)), _).
 confirmada(valor_veio_de_texto, erro(type_error, _, tipos(_, str)), _).
-confirmada(valor_veio_de_texto, _, Estado) :-
-    member(var(_, str), Estado).
 contradita(valor_veio_de_texto, Erro, Estado) :-
     \+ confirmada(valor_veio_de_texto, Erro, Estado).
 
@@ -84,13 +82,16 @@ contradita(tipo_misto, erro(type_error, _, tipos(T, T)), _).
 % valor_none: algum operando e None
 confirmada(valor_none, erro(type_error, _, tipos(nonetype, _)), _).
 confirmada(valor_none, erro(type_error, _, tipos(_, nonetype)), _).
-confirmada(valor_none, _, Estado) :-
-    member(var(_, nonetype), Estado).
 contradita(valor_none, Erro, Estado) :-
     \+ confirmada(valor_none, Erro, Estado).
 
-% funcao_retorna_none, tentou_usar_como_numero: desconhecidas
-% (a interface nao pergunta sobre elas)
+% funcao_retorna_none: so faz sentido se algum operando e None; se nenhum
+% operando e NoneType, a causa funcao_sem_retorno e descartada.
+contradita(funcao_retorna_none, Erro, Estado) :-
+    \+ confirmada(valor_none, Erro, Estado).
+
+% tentou_usar_como_numero: desconhecida
+% (a interface nao pergunta sobre ela)
 
 % ---------- name_error ----------
 
