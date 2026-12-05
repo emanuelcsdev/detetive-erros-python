@@ -17,6 +17,8 @@ causa(type_error, variavel_reatribuida,
       [variavel_foi_reatribuida, outro_tipo_atribuido], 2).
 causa(type_error, dado_externo_misto,
       [dado_lido_de_arquivo, campo_nao_convertido, tipo_misto], 3).
+causa(type_error, none_nao_convertido, [valor_none], 1).
+causa(type_error, funcao_sem_retorno, [funcao_retorna_none, tentou_usar_como_numero], 2).
 
 % ---------- name_error ----------
 causa(name_error, erro_de_digitacao,
@@ -54,6 +56,10 @@ descricao(tipo_da_chave_diferente,
           "a chave existe, mas com outro tipo (por exemplo 1 e \"1\")").
 descricao(dicionario_nao_preenchido,
           "o dicionario so e preenchido em um caminho condicional que nao rodou").
+descricao(none_nao_convertido,
+          "um dos operandos e None (por exemplo, uma funcao que nao retornou valor)").
+descricao(funcao_sem_retorno,
+          "a funcao nao tem return, entao retorna None implicitamente").
 
 % ---------- correcoes ----------
 correcao(str_nao_convertida,
@@ -74,6 +80,10 @@ correcao(tipo_da_chave_diferente,
          "converta a chave para o mesmo tipo usado ao inserir").
 correcao(dicionario_nao_preenchido,
          "inicialize o dicionario com valores padrao antes do fluxo condicional").
+correcao(none_nao_convertido,
+         "verifique se a variavel nao e None antes da operacao").
+correcao(funcao_sem_retorno,
+         "adicione return na funcao ou trate o None").
 
 
 

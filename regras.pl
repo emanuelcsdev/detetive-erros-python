@@ -81,6 +81,17 @@ contradita(tipo_misto, erro(type_error, _, tipos(T, T)), _).
 % campo_nao_convertido: o estado atual nao traz fatos sobre isso
 % (desconhecidas).
 
+% valor_none: algum operando e None
+confirmada(valor_none, erro(type_error, _, tipos(nonetype, _)), _).
+confirmada(valor_none, erro(type_error, _, tipos(_, nonetype)), _).
+confirmada(valor_none, _, Estado) :-
+    member(var(_, nonetype), Estado).
+contradita(valor_none, Erro, Estado) :-
+    \+ confirmada(valor_none, Erro, Estado).
+
+% funcao_retorna_none, tentou_usar_como_numero: desconhecidas
+% (a interface nao pergunta sobre elas)
+
 % ---------- name_error ----------
 
 % uso_antes_da_atribuicao: se o nome ja estava definido antes da linha do

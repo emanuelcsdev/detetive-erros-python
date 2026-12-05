@@ -61,9 +61,9 @@ caso_demo('NameError: nome nunca definido',
 caso_demo('KeyError: chave ausente no dicionario',
           [keyerror, ':', nome],
           [dict_tem_chave(nome, nao), linha(5)]).
-caso_demo('TypeError: int + float (multiplas causas)',
-          [typeerror, ':', unsupported, operand, type, s, for, '+', ':', int, and, float],
-          [var(a, int), var(b, float), linha(2)]).
+caso_demo('TypeError: NoneType + int (multiplas causas)',
+          [typeerror, ':', unsupported, operand, type, s, for, '+', ':', nonetype, and, int],
+          [var(a, nonetype), var(b, int), linha(2)]).
 
 demo :-
     forall(caso_demo(Titulo, Tokens, Estado),

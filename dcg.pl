@@ -8,6 +8,7 @@ operador(op(/)) --> ['/'].
 tipo(int) --> [int].
 tipo(str) --> [str].
 tipo(float) --> [float].
+tipo(nonetype) --> [nonetype].
 
 % DCG principal: usa as auxiliares
 erro(type_error, Op, tipos(T1, T2)) -->
