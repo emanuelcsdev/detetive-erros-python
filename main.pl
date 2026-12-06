@@ -26,6 +26,7 @@
 :- ensure_loaded('explicacao.pl').
 :- ensure_loaded('abducao.pl').
 :- ensure_loaded('interface.pl').
+:- ensure_loaded('testes.pl').
 
 % ---------- Atalhos ----------
 
@@ -35,7 +36,6 @@ main :-
 
 % testes: carrega testes.pl so quando pedido (ele recarrega os outros modulos)
 testes :-
-    ensure_loaded('testes.pl'),
     rodar_testes.
 
 ajuda :-
