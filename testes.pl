@@ -1,3 +1,4 @@
+:- discontiguous caso/3.
 % testes.pl - Casos de teste integrados
 % Rodar com: ?- rodar_testes.
 %
