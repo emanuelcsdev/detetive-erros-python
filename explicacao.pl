@@ -1,4 +1,6 @@
 :- consult('base.pl').
+:- consult('meta.pl').
+
 
 % ============================================================
 % explicacao.pl — Gerador de explicacoes em portugues
